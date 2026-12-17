@@ -1,0 +1,66 @@
+# Builds the WebAssembly simulation and publishes wasm/web/ to GitHub Pages.
+name: Deploy browser version
+
+on:
+  push:
+    branches: [wasm]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:7.0.5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache GSL
+        uses: actions/cache@v4
+        with:
+          path: wasm/.deps
+          key: gsl-${{ hashFiles('wasm/deps.sh') }}-emsdk-7.0.5
+
+      - name: Build GSL
+        run: bash wasm/deps.sh
+
+      - name: Build the Node version
+        run: emmake make -f wasm/Makefile -j"$(nproc)"
+
+      # The C++ that proplib generates from a worldfile must be compiled in.
+      - name: Generate and compile the worldfile properties
+        run: |
+          rm -rf run
+          node wasm/out/polyworld.js --steps 0 worldfiles/hello.wf >/dev/null 2>&1 || true
+          mkdir -p wasm/out/cppprops
+          cp run/.cppprops/generated.cc wasm/out/cppprops/generated.cc
+          emmake make -f wasm/Makefile -j"$(nproc)"
+
+      - name: Smoke test
+        run: |
+          rm -rf run
+          node wasm/out/polyworld.js --steps 20 --every 10 worldfiles/hello.wf
+
+      - name: Build the browser version
+        run: emmake make -f wasm/Makefile web -j"$(nproc)"
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: wasm/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

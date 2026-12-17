@@ -19,6 +19,9 @@ Then serve `wasm/web/` with any static web server and open it, for example:
 python -m http.server 8642 --directory wasm/web
 ```
 
+It is published to GitHub Pages by `.github/workflows/pages.yml` on every
+push to the `wasm` branch.
+
 The page runs the simulation in a Web Worker (`wasm/web/sim-worker.js`) and
 draws it with Three.js (`wasm/web/main.js`, loaded from a CDN). Click an agent
 to see its retina, the one-row image its visual neurons get each step, and to
