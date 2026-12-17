@@ -246,6 +246,9 @@ public:
 	void SetDeathByPatch();
 	Brain* GetBrain();
 	Retina* GetRetina();
+	gcamera& GetCamera() { return fCamera; }
+	const float* GetNoseColor() const { return fNoseColor; }
+	TSimulation* GetSimulation() { return fSimulation; }
 	gscene& GetScene();
 	gcamera &getCamera();
 	frustumXZ& GetFrustum();

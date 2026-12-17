@@ -23,6 +23,9 @@ public:
     
 	void SetFOV(float fov);
 	float GetFOV();
+	float GetAspect() { return fAspect; }
+	float GetNear() { return fNear; }
+	float GetFar() { return fFar; }
 	void SetNear(float n);
 	void SetFar(float f);        
 	void SetAspect(float width, float height);

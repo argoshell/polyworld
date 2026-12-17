@@ -94,6 +94,8 @@ public:
 
 	LineSegment &getPosition();
 
+    // Current endpoints (world coordinates) of the barrier's base line.
+    const LineSegment& getPosition() const { return absCurrPosition; }
     float xmin();
     float xmax();
     float zmin();

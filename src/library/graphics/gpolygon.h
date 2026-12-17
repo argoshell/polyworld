@@ -88,6 +88,7 @@ public:
     float lz();
     float radiusscale();
 	long numPolygons();
+	const opoly& getPolygon(long i) const { return fPolygon[i]; }
 
     void drawcolpolyrange(long i1, long i2, float* color);
     

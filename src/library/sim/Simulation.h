@@ -55,6 +55,7 @@ public:
 
 	class AgentPovRenderer *GetAgentPovRenderer();
 	gstage &getStage();
+	gpolyobj &getGround() { return fGround; }
 
 	bool isLockstep() const;
 	long GetMaxAgents() const;

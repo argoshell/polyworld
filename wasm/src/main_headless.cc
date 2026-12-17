@@ -14,6 +14,13 @@
 #include "proplib/interpreter.h"
 #include "proplib/proplib.h"
 #include "sim/Simulation.h"
+#include "agent/Retina.h"
+#include "agent/agent.h"
+#include "utils/objectxsortedlist.h"
+
+#include <algorithm>
+#include <map>
+#include <vector>
 
 using namespace std;
 
@@ -30,6 +37,7 @@ int main( int argc, char **argv )
 	const char *worldfilePath = NULL;
 	long steps = -1;
 	long every = 100;
+	bool retinaStats = false;
 	proplib::ParameterMap parameters;
 
 	for( int i = 1; i < argc; i++ )
@@ -43,6 +51,8 @@ int main( int argc, char **argv )
 			string value = argv[++i];
 			if( key == "steps" )
 				steps = atol( value.c_str() );
+			else if( key == "retina-stats" )
+				retinaStats = value == "1";
 			else if( key == "every" )
 				every = atol( value.c_str() );
 			else
@@ -76,9 +86,10 @@ int main( int argc, char **argv )
 	auto tlast = t1;
 	for( long n = 0; n < steps && !ended; n++ )
 	{
+		long before = sim->getStep();
 		sim->Step();
 		long step = sim->getStep();
-		if( every > 0 && (step % every == 0) )
+		if( step != before && every > 0 && (step % every == 0) )
 		{
 			auto now = chrono::steady_clock::now();
 			double dt = chrono::duration<double>( now - tlast ).count();
@@ -94,6 +105,26 @@ int main( int argc, char **argv )
 
 	auto t2 = chrono::steady_clock::now();
 	printf( "ran %ld steps in %.2fs\n", sim->getStep(), chrono::duration<double>(t2 - t1).count() );
+
+	if( retinaStats )
+	{
+		// Which colours do agents currently see, over all retina pixels?
+		std::map<long, long> counts;
+		long agents = 0, pixels = 0;
+		xfor( AGENTTYPE, agent, a )
+		{
+			agents++;
+			const unsigned char *b = a->GetRetina()->getBuffer();
+			for( int i = 0; i < a->GetRetina()->getWidth(); i++, pixels++ )
+				counts[(b[i*4] << 16) | (b[i*4+1] << 8) | b[i*4+2]]++;
+		}
+		printf( "retina colours over %ld agents (%ld pixels):\n", agents, pixels );
+		std::vector<std::pair<long, long>> sorted( counts.begin(), counts.end() );
+		std::sort( sorted.begin(), sorted.end(), []( const std::pair<long,long> &x, const std::pair<long,long> &y ) { return x.second > y.second; } );
+		for( size_t k = 0; k < sorted.size() && k < 12; k++ )
+			printf( "  rgb(%3ld,%3ld,%3ld)  %5.1f%%\n", sorted[k].first >> 16, (sorted[k].first >> 8) & 255, sorted[k].first & 255,
+					100.0 * sorted[k].second / pixels );
+	}
 
 	delete sim;
 	return 0;
