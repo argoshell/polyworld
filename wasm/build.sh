@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-command build and run of the WebAssembly simulation core, via Docker.
 #
-#   wasm/build.sh                       # build
+#   wasm/build.sh                       # build (Node + browser)
 #   wasm/build.sh run worldfiles/hello.wf [--steps N] [--every N]
 #
 # Needs only Docker. Uses the official emscripten/emsdk image.
@@ -28,4 +28,5 @@ if [ ! -f wasm/out/cppprops/generated.cc ]; then
     cp run/.cppprops/generated.cc wasm/out/cppprops/generated.cc
     docker_run 'emmake make -f wasm/Makefile -j$(nproc)'
 fi
-echo "Built wasm/out/polyworld.js + polyworld.wasm"
+docker_run 'emmake make -f wasm/Makefile web -j$(nproc)'
+echo "Built wasm/out/polyworld.js (Node) and wasm/web/build/polyworld.mjs (browser)"

@@ -15,6 +15,7 @@
 #include "proplib/proplib.h"
 #include "sim/Simulation.h"
 #include "agent/Retina.h"
+#include "environment/barrier.h"
 #include "agent/agent.h"
 #include "utils/objectxsortedlist.h"
 
@@ -79,6 +80,13 @@ int main( int argc, char **argv )
 
 	if( steps < 0 )
 		steps = sim->GetMaxSteps();
+
+	if( getenv("PW_DUMP_BARRIERS") )
+		for( barrier *b : barrier::gBarriers )
+		{
+			const barrier::LineSegment &p = b->getAbsPosition();
+			printf( "barrier (%g,%g)-(%g,%g) x[%g,%g]\n", p.xa, p.za, p.xb, p.zb, b->xmin(), b->xmax() );
+		}
 
 	bool ended = false;
 	sim->ended += [&ended]() { ended = true; };

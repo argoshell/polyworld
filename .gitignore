@@ -18,3 +18,4 @@ Polyworld.app
 wasm/.deps/
 wasm/out/
 wasm-*.log
+wasm/web/build/

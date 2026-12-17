@@ -30,13 +30,33 @@ endif
 
 OBJS := $(patsubst %.cc,$(BLD)/%.o,$(LIB_SRCS) $(WASM_SRCS) $(GEN_SRC))
 
+# Browser build: same objects minus the Node driver, plus the JS-facing API.
+WEB_SRCS := $(shell find wasm/web_src -name '*.cc')
+WEB_OBJS := $(filter-out $(BLD)/wasm/src/main_headless.o,$(OBJS)) \
+            $(patsubst %.cc,$(BLD)/%.o,$(WEB_SRCS))
+WEB_OUT  := wasm/web/build
+WORLDFILES := $(wildcard worldfiles/*.wf)
+
 LDFLAGS := -O2 -Wl,--error-limit=0 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 \
            -sNODERAWFS=1 -sENVIRONMENT=node -lnodefs.js \
            -L$(DEPS)/lib -lgsl -lgslcblas -sUSE_ZLIB=1
 
-.PHONY: all objs clean
+.PHONY: all web objs clean
 all: $(OUT)/polyworld.js
+web: $(WEB_OUT)/polyworld.mjs
 objs: $(OBJS)
+
+WEB_LDFLAGS := -O2 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB \
+               -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker \
+               -sEXPORTED_RUNTIME_METHODS=ccall,HEAPF32,HEAPU8 \
+               -L$(DEPS)/lib -lgsl -lgslcblas -sUSE_ZLIB=1 \
+               --embed-file etc/worldfile.wfs@/etc/worldfile.wfs \
+               --embed-file etc/objects@/etc/objects \
+               $(foreach f,$(WORLDFILES),--embed-file $(f)@/$(f))
+
+$(WEB_OUT)/polyworld.mjs: $(WEB_OBJS) etc/worldfile.wfs $(WORLDFILES)
+	@mkdir -p $(WEB_OUT)
+	$(CXX) -o $@ $(WEB_OBJS) $(WEB_LDFLAGS)
 
 $(OUT)/polyworld.js: $(OBJS)
 	$(CXX) -o $@ $(OBJS) $(LDFLAGS)
@@ -51,4 +71,4 @@ $(BLD)/%.o: %.cc
 clean:
 	rm -rf $(OUT)
 
--include $(OBJS:.o=.d)
+-include $(OBJS:.o=.d) $(WEB_OBJS:.o=.d)

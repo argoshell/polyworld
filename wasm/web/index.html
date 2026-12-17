@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Polyworld</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="view"></div>
+
+  <aside id="panel">
+    <header>
+      <h1>Polyworld</h1>
+      <p class="sub">Larry Yaeger's artificial-life simulator, running in WebAssembly</p>
+    </header>
+
+    <section class="controls">
+      <button id="play" disabled>Play</button>
+      <button id="step" disabled title="Advance one step">Step</button>
+      <button id="fit" title="Frame the whole world">View all</button>
+      <label class="rate">
+        <span>Speed</span>
+        <select id="rate">
+          <option value="5">5 steps/s</option>
+          <option value="15">15 steps/s</option>
+          <option value="30" selected>30 steps/s</option>
+          <option value="60">60 steps/s</option>
+          <option value="0">Max</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="stats">
+      <div><span class="k">Step</span><span id="s-step" class="v">–</span></div>
+      <div><span class="k">Agents</span><span id="s-agents" class="v">–</span></div>
+      <div><span class="k">Born</span><span id="s-born" class="v">–</span></div>
+      <div><span class="k">Food</span><span id="s-food" class="v">–</span></div>
+      <div><span class="k">Sim speed</span><span id="s-sps" class="v">–</span></div>
+    </section>
+
+    <section>
+      <h2>Population</h2>
+      <canvas id="chart" width="560" height="140"></canvas>
+    </section>
+
+    <section id="agent-box">
+      <h2>Selected agent</h2>
+      <p id="agent-none" class="hint">Click an agent in the world to inspect it.</p>
+      <div id="agent-info" hidden>
+        <div class="stats">
+          <div><span class="k">Agent</span><span id="a-num" class="v"></span></div>
+          <div><span class="k">Position</span><span id="a-pos" class="v"></span></div>
+          <div><span class="k">Heading</span><span id="a-yaw" class="v"></span></div>
+        </div>
+        <h3>What it sees</h3>
+        <canvas id="retina" width="264" height="28"></canvas>
+        <p class="hint">Its retina: one row of colour, left to right, computed on the CPU each step and fed to its visual neurons.</p>
+        <div class="controls">
+          <button id="follow">Follow</button>
+          <button id="deselect">Deselect</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p id="status" class="hint">Loading simulation…</p>
+    </footer>
+  </aside>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

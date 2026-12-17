@@ -1,8 +1,8 @@
 # Polyworld in WebAssembly
 
 This folder builds the Polyworld simulation core (`src/library`) to
-WebAssembly with Emscripten. Today it runs headless under Node; a browser
-front end is the next step.
+WebAssembly with Emscripten. It runs in the browser (`wasm/web/`) and
+headless under Node.
 
 ## Build and run
 
@@ -13,7 +13,18 @@ bash wasm/build.sh
 bash wasm/build.sh run worldfiles/hello.wf --steps 500 --every 100
 ```
 
-`--steps N` limits the run, `--every N` prints a status line every N steps,
+Then serve `wasm/web/` with any static web server and open it, for example:
+
+```
+python -m http.server 8642 --directory wasm/web
+```
+
+The page runs the simulation in a Web Worker (`wasm/web/sim-worker.js`) and
+draws it with Three.js (`wasm/web/main.js`, loaded from a CDN). Click an agent
+to see its retina, the one-row image its visual neurons get each step, and to
+follow it.
+
+For the Node build, `--steps N` limits the run, `--every N` prints a status line every N steps,
 `--retina-stats 1` prints the colours agents are seeing at the end, and any
 other `--Key value` overrides a worldfile property, as in desktop Polyworld.
 

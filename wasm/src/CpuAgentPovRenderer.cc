@@ -344,7 +344,7 @@ namespace
 				// Barriers: vertical quads from y = 0 to the barrier height.
 				for( barrier *b : barrier::gBarriers )
 				{
-					const barrier::LineSegment &s = b->getPosition();
+					const barrier::LineSegment &s = b->getAbsPosition();
 					Vec3 p0 = { s.xa, 0, s.za }, p1 = { s.xa, barrier::gBarrierHeight, s.za };
 					Vec3 p2 = { s.xb, barrier::gBarrierHeight, s.zb }, p3 = { s.xb, 0, s.zb };
 					float t1 = hitTriangle( E, d, p0, p1, p2 );
