@@ -15,13 +15,52 @@
   </script>
 </head>
 <body>
-  <div id="view"></div>
+  <div id="view">
+    <div id="view-message" hidden></div>
+  </div>
 
   <aside id="panel">
     <header>
       <h1>Polyworld</h1>
       <p class="sub">Larry Yaeger's artificial-life simulator, running in WebAssembly</p>
     </header>
+
+    <section id="world-box">
+      <h2>World</h2>
+      <select id="world" aria-label="World" disabled>
+        <option>Loading worlds…</option>
+      </select>
+      <p id="world-summary" class="hint"></p>
+      <p id="world-modified" class="note" hidden>
+        Running your edited worldfile. <button id="world-revert" class="link">Use the built-in one</button>
+      </p>
+
+      <div id="error-box" class="error" hidden>
+        <p id="error-message"></p>
+        <details>
+          <summary>Simulator log</summary>
+          <pre id="error-log"></pre>
+        </details>
+      </div>
+
+      <details id="settings-box">
+        <summary>Settings</summary>
+        <form id="settings" autocomplete="off">
+          <div id="settings-fields" class="fields"></div>
+          <p class="hint">Changes take effect when the world restarts. Highlighted settings are ones you changed; the rest come from the worldfile.</p>
+          <p id="settings-extra" class="hint"></p>
+          <div class="controls">
+            <button id="apply" type="submit" class="primary" disabled>Apply and restart</button>
+            <button id="reset-settings" type="button" disabled>Reset</button>
+          </div>
+        </form>
+        <div class="controls more">
+          <button id="edit-worldfile" type="button">Edit worldfile…</button>
+          <button id="restart" type="button" title="Start this world again from step 0">Restart</button>
+        </div>
+      </details>
+
+    </section>
 
     <section class="controls">
       <button id="play" disabled>Play</button>
@@ -73,8 +112,37 @@
 
     <footer>
       <p id="status" class="hint">Loading simulation…</p>
+      <p class="hint">
+        A modified version of <a href="https://github.com/polyworld/polyworld">Polyworld</a>.
+        <a href="https://github.com/argoshell/polyworld/tree/wasm">Source code</a> available under the
+        <a href="build/LICENSE.txt">Apple Public Source License 2.0</a>.
+      </p>
     </footer>
   </aside>
+
+  <dialog id="editor">
+    <form method="dialog" class="editor-form">
+      <header>
+        <h2 id="editor-title">Worldfile</h2>
+        <p class="hint">
+          Polyworld's worldfile format: one setting per line (<code>Name value</code>), with
+          <code>#</code> comments. Anything not set uses the default from
+          <a href="https://github.com/argoshell/polyworld/blob/wasm/etc/worldfile.wfs" target="_blank" rel="noopener">the schema</a>.
+          Values in <code>dyn</code> blocks are C++ compiled into this page, so they can't be changed here.
+        </p>
+        <p id="editor-overrides" class="note" hidden></p>
+      </header>
+      <textarea id="editor-text" spellcheck="false" wrap="off" aria-label="Worldfile text"></textarea>
+      <div class="controls">
+        <button id="editor-apply" type="button" class="primary">Apply and restart</button>
+        <button id="editor-revert" type="button">Revert to built-in</button>
+        <button id="editor-load" type="button">Open file…</button>
+        <button id="editor-download" type="button">Download</button>
+        <button value="cancel" class="push">Cancel</button>
+      </div>
+      <input id="editor-file" type="file" accept=".wf,.txt,text/plain" hidden>
+    </form>
+  </dialog>
 
   <script type="module" src="main.js"></script>
 </body>

@@ -38,19 +38,22 @@ jobs:
       - name: Build the Node version
         run: emmake make -f wasm/Makefile -j"$(nproc)"
 
-      # The C++ that proplib generates from a worldfile must be compiled in.
-      - name: Generate and compile the worldfile properties
-        run: |
-          rm -rf run
-          node wasm/out/polyworld.js --steps 0 worldfiles/hello.wf >/dev/null 2>&1 || true
-          mkdir -p wasm/out/cppprops
-          cp run/.cppprops/generated.cc wasm/out/cppprops/generated.cc
-          emmake make -f wasm/Makefile -j"$(nproc)"
+      # Each built-in world's generated C++ (for its dyn properties) must be
+      # compiled in: collect them with the Node build, then rebuild.
+      - name: Collect the worlds' generated code
+        run: bash wasm/gen_variants.sh
 
-      - name: Smoke test
+      - name: Rebuild with it
+        run: emmake make -f wasm/Makefile all -j"$(nproc)"
+
+      - name: Test every built-in world
+        shell: bash   # -e -o pipefail: a failing world fails the build
         run: |
-          rm -rf run
-          node wasm/out/polyworld.js --steps 20 --every 10 worldfiles/hello.wf
+          for wf in $(python3 wasm/stage_worlds.py sources); do
+            rm -rf run
+            echo "== $wf"
+            node wasm/out/polyworld.js --steps 20 --every 20 --MaxSteps 0 "$wf" | grep -E '^(step|ran)'
+          done
 
       - name: Build the browser version
         run: emmake make -f wasm/Makefile web -j"$(nproc)"

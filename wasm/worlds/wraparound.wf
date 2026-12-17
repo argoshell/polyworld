@@ -1,0 +1,7 @@
+@version 2
+
+# Wraparound: no walls and no edges. An agent that walks off one side of the
+# world reappears on the opposite side.
+
+Edges       W
+Barriers [ ]

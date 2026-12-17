@@ -1,3 +1,27 @@
+/*
+ * Portions Copyright (c) 1999-2003 Apple Computer, Inc. All Rights
+ * Reserved.
+ *
+ * This file contains Original Code and/or Modifications of Original Code
+ * as defined in and that are subject to the Apple Public Source License
+ * Version 2.0 (the 'License'). You may not use this file except in
+ * compliance with the License. Please obtain a copy of the License at
+ * http://www.opensource.apple.com/apsl/ and read it before using this
+ * file.
+ *
+ * The Original Code and all software distributed under the License are
+ * distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
+ * EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+ * INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE, QUIET ENJOYMENT OR NON-INFRINGEMENT.
+ * Please see the License for the specific language governing rights and
+ * limitations under the License.
+ *
+ * Added 2026-12-17 by the Polyworld WebAssembly port
+ * (https://github.com/argoshell/polyworld, branch wasm):
+ * Command-line driver for running the simulation under Node.
+ */
+
 // Headless driver for the WebAssembly build: loads a worldfile, runs the
 // simulation for a number of steps, and prints a summary line per interval.
 //
@@ -81,12 +105,17 @@ int main( int argc, char **argv )
 	if( steps < 0 )
 		steps = sim->GetMaxSteps();
 
-	if( getenv("PW_DUMP_BARRIERS") )
-		for( barrier *b : barrier::gBarriers )
-		{
-			const barrier::LineSegment &p = b->getAbsPosition();
-			printf( "barrier (%g,%g)-(%g,%g) x[%g,%g]\n", p.xa, p.za, p.xb, p.zb, b->xmin(), b->xmax() );
-		}
+	// PW_DUMP_BARRIERS=1 prints barrier positions at the start and end.
+	auto dumpBarriers = []()
+	{
+		if( getenv("PW_DUMP_BARRIERS") )
+			for( barrier *b : barrier::gBarriers )
+			{
+				const barrier::LineSegment &p = b->getAbsPosition();
+				printf( "barrier (%g,%g)-(%g,%g)\n", p.xa, p.za, p.xb, p.zb );
+			}
+	};
+	dumpBarriers();
 
 	bool ended = false;
 	sim->ended += [&ended]() { ended = true; };
@@ -113,6 +142,7 @@ int main( int argc, char **argv )
 
 	auto t2 = chrono::steady_clock::now();
 	printf( "ran %ld steps in %.2fs\n", sim->getStep(), chrono::duration<double>(t2 - t1).count() );
+	dumpBarriers();
 
 	if( retinaStats )
 	{

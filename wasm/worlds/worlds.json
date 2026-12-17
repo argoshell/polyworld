@@ -1,0 +1,62 @@
+{
+  "_comment": "Built-in worlds for the browser version. 'source' is relative to the repo root. 'overrides' are applied on top of the worldfile (like desktop Polyworld's --Key value) and are shown, and editable, in the page's settings. Worlds with dyn properties also need their generated C++ compiled in: wasm/gen_variants.sh does that for every world listed here.",
+  "default": "hello",
+  "worlds": [
+    {
+      "id": "hello",
+      "name": "Hello world",
+      "source": "worldfiles/hello.wf",
+      "summary": "The default world: 180 agents, food everywhere, and two walls that split it into three lanes joined at one end.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "small",
+      "name": "Small world",
+      "source": "wasm/worlds/small.wf",
+      "summary": "A quarter of the area with a few dozen agents and no walls. Easy to follow individuals, and fast.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "wraparound",
+      "name": "Wraparound",
+      "source": "wasm/worlds/wraparound.wf",
+      "summary": "No walls and no edges: an agent that walks off one side reappears on the other.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "patches",
+      "name": "Food patches",
+      "source": "wasm/worlds/patches.wf",
+      "summary": "Food grows only in two round patches in opposite corners, with open ground between them.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "poison",
+      "name": "Poison",
+      "source": "wasm/worlds/poison.wf",
+      "summary": "Green food gives energy, red food takes it away, mixed together in two bands. Seeing colour pays off. A port of the legacy poison.wf.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "growing-barriers",
+      "name": "Growing barriers",
+      "source": "worldfiles/m-neurons/growingBarriers.wf",
+      "summary": "From the Polyworld research worlds: food appears in one of three patches at a time, rotating as the swarm arrives. After step 10,000 two walls grow while the population is healthy and shrink when it struggles.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "growing-barriers-bricks",
+      "name": "Growing barriers, with bricks",
+      "source": "worldfiles/m-neurons/growingBarriers_grayBricks.wf",
+      "summary": "Growing barriers plus a row of gray bricks along one edge, a landmark that helps agents orient. The walls shrink more gently.",
+      "overrides": { "MaxSteps": "0" }
+    },
+    {
+      "id": "feed-young",
+      "name": "Feed the young",
+      "source": "worldfiles/social/feed_young.wf",
+      "summary": "From the Polyworld social experiments: agents can give energy to others, and the age at which they may first eat rises while the population is large, so the young depend on gifts.",
+      "overrides": { "MaxSteps": "0", "RecordContacts": "False" }
+    }
+  ]
+}

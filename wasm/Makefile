@@ -20,13 +20,14 @@ CXXFLAGS := -std=c++14 -O2 -MMD -Wall -Wno-unknown-pragmas -Wno-unused-variable 
 LIB_SRCS := $(shell find src/library -name '*.cc')
 WASM_SRCS := $(shell find wasm/src -name '*.cc')
 
-# C++ that proplib generates from a worldfile (see wasm/README.md). Desktop
-# Polyworld compiles and dlopen()s it at runtime; here it is compiled in,
-# together with a copy of its text for a startup consistency check.
-GEN_SRC  := $(wildcard $(OUT)/cppprops/generated.cc)
-ifneq ($(GEN_SRC),)
-GEN_SRC  += $(OUT)/cppprops/embed.cc
-endif
+# C++ that proplib generates from a worldfile's dyn properties (see
+# wasm/README.md). Desktop Polyworld compiles and dlopen()s it at runtime;
+# here every variant in $(OUT)/cppprops/variants/ (written by
+# wasm/gen_variants.sh) is compiled in, with a table to pick from at startup.
+# The wrappers and table are refreshed each time make starts.
+VARIANT_GEN := $(OUT)/cppprops/gen
+_ := $(shell python3 wasm/cppprops_variants.py $(OUT)/cppprops/variants $(VARIANT_GEN) >&2)
+GEN_SRC  := $(wildcard $(VARIANT_GEN)/*.cc)
 
 OBJS := $(patsubst %.cc,$(BLD)/%.o,$(LIB_SRCS) $(WASM_SRCS) $(GEN_SRC))
 
@@ -35,34 +36,48 @@ WEB_SRCS := $(shell find wasm/web_src -name '*.cc')
 WEB_OBJS := $(filter-out $(BLD)/wasm/src/main_headless.o,$(OBJS)) \
             $(patsubst %.cc,$(BLD)/%.o,$(WEB_SRCS))
 WEB_OUT  := wasm/web/build
-WORLDFILES := $(wildcard worldfiles/*.wf)
 
-LDFLAGS := -O2 -Wl,--error-limit=0 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 \
+# Built-in worlds for the browser (wasm/worlds/worlds.json).
+WORLD_SRCS := $(shell python3 wasm/stage_worlds.py sources)
+
+# pyexpr.cc (the worldfile expression evaluator) reports errors with C++
+# exceptions; use WebAssembly's native exception handling for it.
+EXC := -fwasm-exceptions
+$(BLD)/src/library/proplib/pyexpr.o: CXXFLAGS += $(EXC)
+
+LDFLAGS := -O2 $(EXC) -Wl,--error-limit=0 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1 \
            -sNODERAWFS=1 -sENVIRONMENT=node -lnodefs.js \
            -L$(DEPS)/lib -lgsl -lgslcblas -sUSE_ZLIB=1
 
-.PHONY: all web objs clean
+.PHONY: all web worlds objs clean
 all: $(OUT)/polyworld.js
-web: $(WEB_OUT)/polyworld.mjs
+web: $(WEB_OUT)/polyworld.mjs $(WEB_OUT)/LICENSE.txt worlds
+worlds: $(WEB_OUT)/worlds/worlds.json
 objs: $(OBJS)
 
-WEB_LDFLAGS := -O2 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB \
+WEB_LDFLAGS := -O2 $(EXC) -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB \
                -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker \
-               -sEXPORTED_RUNTIME_METHODS=ccall,HEAPF32,HEAPU8 \
+               -sEXPORTED_RUNTIME_METHODS=ccall,FS,HEAPF32,HEAPU8 \
                -L$(DEPS)/lib -lgsl -lgslcblas -sUSE_ZLIB=1 \
                --embed-file etc/worldfile.wfs@/etc/worldfile.wfs \
                --embed-file etc/objects@/etc/objects \
-               $(foreach f,$(WORLDFILES),--embed-file $(f)@/$(f))
+               --extern-pre-js wasm/web_src/notice.js
 
-$(WEB_OUT)/polyworld.mjs: $(WEB_OBJS) etc/worldfile.wfs $(WORLDFILES)
+$(WEB_OUT)/polyworld.mjs: $(WEB_OBJS) etc/worldfile.wfs wasm/web_src/notice.js
 	@mkdir -p $(WEB_OUT)
 	$(CXX) -o $@ $(WEB_OBJS) $(WEB_LDFLAGS)
 
+# APSL 2.0 section 2.1(b): the License goes with every deployed copy.
+$(WEB_OUT)/LICENSE.txt: LICENSE.txt
+	@mkdir -p $(WEB_OUT)
+	cp $< $@
+
+# The page fetches each world's text, so the user can view and edit it.
+$(WEB_OUT)/worlds/worlds.json: wasm/worlds/worlds.json wasm/stage_worlds.py $(WORLD_SRCS)
+	python3 wasm/stage_worlds.py stage $(WEB_OUT)/worlds
+
 $(OUT)/polyworld.js: $(OBJS)
 	$(CXX) -o $@ $(OBJS) $(LDFLAGS)
-
-$(OUT)/cppprops/embed.cc: $(OUT)/cppprops/generated.cc wasm/embed_source.py
-	python3 wasm/embed_source.py $< $@
 
 $(BLD)/%.o: %.cc
 	@mkdir -p $(dir $@)

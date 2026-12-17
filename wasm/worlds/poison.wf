@@ -1,0 +1,82 @@
+@version 2
+
+# Poison: green food gives energy, red food takes it away. Both grow mixed
+# together in two bands, so agents that learn to tell the colours apart do
+# better.
+#
+# Ported from worldfiles/legacy/poison.wf, whose old syntax the current
+# converter no longer accepts.
+
+MaxSteps 30000
+
+FoodTypes [
+  {
+    Name            "Nutrition"
+    EnergyPolarity  [ 1 ]
+    FoodColor {
+      R 0.0
+      G 1.0
+      B 0.0
+    }
+  }
+  ,
+  {
+    Name            "Poison"
+    EnergyPolarity  [ -1 ]
+    FoodColor {
+      R 1.0
+      G 0.0
+      B 0.0
+    }
+  }
+]
+
+Domains [
+  {
+    FoodPatches [
+      {
+        FoodTypeName     "Nutrition"
+        FoodFraction     0.15
+        MaxFoodFraction  1.0
+        MaxFoodGrownFraction 1.0
+        CenterX          0.5
+        CenterZ          0.05
+        SizeX            1.0
+        SizeZ            0.1
+      }
+      ,
+      {
+        FoodTypeName     "Poison"
+        FoodFraction     0.05
+        MaxFoodFraction  1.0
+        MaxFoodGrownFraction 1.0
+        CenterX          0.5
+        CenterZ          0.05
+        SizeX            1.0
+        SizeZ            0.1
+      }
+      ,
+      {
+        FoodTypeName     "Nutrition"
+        FoodFraction     0.6
+        MaxFoodFraction  1.0
+        MaxFoodGrownFraction 1.0
+        CenterX          0.5
+        CenterZ          0.8
+        SizeX            1.0
+        SizeZ            0.4
+      }
+      ,
+      {
+        FoodTypeName     "Poison"
+        FoodFraction     0.2
+        MaxFoodFraction  1.0
+        MaxFoodGrownFraction 1.0
+        CenterX          0.5
+        CenterZ          0.8
+        SizeX            1.0
+        SizeZ            0.4
+      }
+    ]
+  }
+]

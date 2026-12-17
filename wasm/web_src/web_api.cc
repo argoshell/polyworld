@@ -1,3 +1,27 @@
+/*
+ * Portions Copyright (c) 1999-2003 Apple Computer, Inc. All Rights
+ * Reserved.
+ *
+ * This file contains Original Code and/or Modifications of Original Code
+ * as defined in and that are subject to the Apple Public Source License
+ * Version 2.0 (the 'License'). You may not use this file except in
+ * compliance with the License. Please obtain a copy of the License at
+ * http://www.opensource.apple.com/apsl/ and read it before using this
+ * file.
+ *
+ * The Original Code and all software distributed under the License are
+ * distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
+ * EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+ * INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE, QUIET ENJOYMENT OR NON-INFRINGEMENT.
+ * Please see the License for the specific language governing rights and
+ * limitations under the License.
+ *
+ * Added 2026-12-17 by the Polyworld WebAssembly port
+ * (https://github.com/argoshell/polyworld, branch wasm):
+ * C API that the browser version calls from JavaScript.
+ */
+
 // C API for the browser build. JavaScript (wasm/web/gSim-worker.js) calls
 // these through Module.ccall / the exported _pw_* functions.
 //
@@ -5,6 +29,7 @@
 //   pw_step(n)          advance n steps; returns steps actually taken
 //   pw_snapshot()       pack the visible world into a float buffer (below)
 //   pw_retina(number)   copy an agent's retina (RGBA bytes) into a buffer
+//   pw_property(name)   a top-level worldfile property's resolved value
 
 #include <emscripten/emscripten.h>
 #include <locale.h>
@@ -17,6 +42,8 @@
 #include "agent/agent.h"
 #include "environment/barrier.h"
 #include "graphics/gsquare.h"
+#include "proplib/builder.h"
+#include "proplib/dom.h"
 #include "proplib/interpreter.h"
 #include "proplib/proplib.h"
 #include "sim/Simulation.h"
@@ -26,6 +53,8 @@
 namespace
 {
 	TSimulation *gSim = nullptr;
+	proplib::Document *gWorldfile = nullptr;   // for pw_property
+	std::string propertyValue;
 	bool ended = false;
 	std::vector<float> snap;
 	std::vector<unsigned char> retina;
@@ -61,6 +90,15 @@ EMSCRIPTEN_KEEPALIVE int pw_init( const char *worldfile, const char *overrides )
 			params[line.substr(0, eq)] = line.substr( eq + 1 );
 	}
 	proplib::Interpreter::init();
+	{
+		// The simulation doesn't keep its parsed worldfile, so build our own
+		// copy (same schema, file and overrides) to answer pw_property().
+		proplib::DocumentBuilder builder;
+		proplib::SchemaDocument *schema = builder.buildSchemaDocument( "./etc/worldfile.wfs" );
+		proplib::Document *doc = builder.buildWorldfileDocument( schema, worldfile, params );
+		schema->apply( doc );   // reports invalid settings (and stops) here
+		gWorldfile = doc;
+	}
 	gSim = new TSimulation( worldfile, params );
 	proplib::Interpreter::dispose();
 	gSim->ended += []() { ended = true; };
@@ -76,6 +114,29 @@ EMSCRIPTEN_KEEPALIVE int pw_step( int n )
 }
 
 EMSCRIPTEN_KEEPALIVE int pw_ended() { return ended ? 1 : 0; }
+
+// APSL 2.0 section 2.3: executable copies carry a notice of where the source is.
+EMSCRIPTEN_KEEPALIVE const char *pw_notice()
+{
+	return "Polyworld, WebAssembly build. Source Code of the Covered Code is available "
+		   "under the terms of the Apple Public Source License 2.0 at "
+		   "https://github.com/argoshell/polyworld (branch wasm), a modified version of "
+		   "Polyworld, https://github.com/polyworld/polyworld.";
+}
+
+// The resolved value of a top-level scalar property ("WorldSize", "Edges"...),
+// after defaults, expressions and overrides; "" if there is no such scalar.
+EMSCRIPTEN_KEEPALIVE const char *pw_property( const char *name )
+{
+	propertyValue.clear();
+	if( gWorldfile )
+	{
+		proplib::Property *prop = gWorldfile->getp( name );
+		if( prop && prop->getType() == proplib::Node::Scalar )
+			propertyValue = (std::string)*prop;
+	}
+	return propertyValue.c_str();
+}
 
 // Snapshot layout (all float32):
 //   header[16]: version, step, worldSize, nAgents, nFood, nBricks, nBarriers,

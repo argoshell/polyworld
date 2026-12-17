@@ -1,3 +1,29 @@
+/*
+ * Portions Copyright (c) 1999-2003 Apple Computer, Inc. All Rights
+ * Reserved.
+ *
+ * This file contains Original Code and/or Modifications of Original Code
+ * as defined in and that are subject to the Apple Public Source License
+ * Version 2.0 (the 'License'). You may not use this file except in
+ * compliance with the License. Please obtain a copy of the License at
+ * http://www.opensource.apple.com/apsl/ and read it before using this
+ * file.
+ *
+ * The Original Code and all software distributed under the License are
+ * distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
+ * EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+ * INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE, QUIET ENJOYMENT OR NON-INFRINGEMENT.
+ * Please see the License for the specific language governing rights and
+ * limitations under the License.
+ *
+ * Modified 2026-12-17 by the Polyworld WebAssembly port
+ * (https://github.com/argoshell/polyworld, branch wasm):
+ * Under __EMSCRIPTEN__, uses generated property code compiled into the
+ * build (picked by matching its source text) instead of compiling and
+ * dlopen()ing it at run time; dlfcn.h is not included there.
+ */
+
 #include "cppprops.h"
 
 #include <assert.h>
@@ -27,16 +53,10 @@ using namespace std;
 
 #ifdef __EMSCRIPTEN__
 // WebAssembly cannot compile and dlopen() code at runtime. Instead the build
-// compiles the generated source for a worldfile directly into the module
-// (see wasm/Makefile), along with a copy of that source text so we can check
-// at startup that it matches the worldfile being run.
-extern "C"
-{
-	void __clink__CppProperties_Init( proplib::CppProperties::UpdateContext * ) __attribute__((weak));
-	void __clink__CppProperties_Update( proplib::CppProperties::UpdateContext * ) __attribute__((weak));
-	void __clink__CppProperties_GetMetadata( proplib::CppProperties::PropertyMetadata **, int * ) __attribute__((weak));
-	extern const char __pw_cppprops_source[] __attribute__((weak));
-}
+// compiles in the generated source of every worldfile it should support (see
+// wasm/Makefile), each with a copy of its text, and picks the one whose text
+// matches what this worldfile generates.
+#include "cppprops_variants.h"
 #endif
 
 // ----------------------------------------------------------------------
@@ -83,24 +103,30 @@ void CppProperties::init( Document *doc, UpdateContext *context )
 
 	generateLibrarySource();
 #ifdef __EMSCRIPTEN__
+	typedef void (*LibraryInit)( UpdateContext *context );
+	LibraryInit init;
 	{
 		ifstream in( GENSRC );
 		stringstream generated;
 		generated << in.rdbuf();
 
-		if( !__clink__CppProperties_Init || !__pw_cppprops_source
-			|| generated.str() != __pw_cppprops_source )
+		const PwCppPropsVariant *match = NULL;
+		for( int i = 0; i < __pw_cppprops_variant_count; i++ )
+			if( generated.str() == __pw_cppprops_variants[i].source )
+				match = &__pw_cppprops_variants[i];
+
+		if( !match )
 		{
-			ERR( "The C++ generated for this worldfile is not compiled into this build.\n"
-				 "Copy %s to wasm/out/cppprops/generated.cc and rebuild (see wasm/README.md).",
+			ERR( "This worldfile's dyn (C++) properties are not compiled into this build.\n"
+				 "The WebAssembly build only runs dyn code it was built with, so you can edit a built-in world's settings but not its dyn expressions.\n"
+				 "To build in a new worldfile, see \"Adding a worldfile\" in wasm/README.md (its generated C++ is in %s).",
 				 GENSRC );
 		}
-	}
 
-	typedef void (*LibraryInit)( UpdateContext *context );
-	LibraryInit init = __clink__CppProperties_Init;
-	_update = __clink__CppProperties_Update;
-	_getMetadata = __clink__CppProperties_GetMetadata;
+		init = match->init;
+		_update = match->update;
+		_getMetadata = match->getMetadata;
+	}
 #else
 
     SYSTEM("cp " PWHOME "/etc/bld/cppprops.mak " GENDIR "/Makefile && export conf=" PWHOME "/Makefile.conf && make -C " GENDIR);

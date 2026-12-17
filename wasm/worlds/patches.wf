@@ -1,0 +1,33 @@
+@version 2
+
+# Food patches: food only grows in two small round patches in opposite corners, so
+# agents must find them and stay near them, or cross the open ground between.
+
+Barriers [ ]
+
+MinFood     40
+MaxFood     100
+
+Domains [
+  {
+    FoodPatches [
+      {
+        FoodFraction  0.5
+        CenterX       0.2
+        CenterZ       0.2
+        SizeX         0.25
+        SizeZ         0.25
+        Shape         E
+      }
+      ,
+      {
+        FoodFraction  0.5
+        CenterX       0.8
+        CenterZ       0.8
+        SizeX         0.25
+        SizeZ         0.25
+        Shape         E
+      }
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+@version 2
+
+# Small world: a quarter of the default area and a few dozen agents, so each
+# one is easy to pick out and follow. Runs fast in the browser.
+
+WorldSize   40
+
+MinAgents   15
+MaxAgents   60
+InitAgents  40
+
+MinFood     20
+MaxFood     60
+
+Barriers [ ]
