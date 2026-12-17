@@ -1,0 +1,2 @@
+*.sh text eol=lf
+wasm/Makefile text eol=lf

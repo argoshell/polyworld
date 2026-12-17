@@ -211,7 +211,7 @@ void makeDirs( const string &path )
 		{
 			char cmd[1024];
 			sprintf( cmd, "mkdir -p %s", path.c_str() );
-			if( 0 != system(cmd) )
+			if( 0 != PW_SYSTEM(cmd) )
 				exit( 1 );
 
 			alreadyMade.insert( path );
@@ -282,3 +282,81 @@ vector<string> split( const string& str, const string& delimiters )
 // 		cout << *it << endl;
 // 	}
 // }
+
+#ifdef __EMSCRIPTEN__
+#include <sys/stat.h>
+#include <fstream>
+#include <sstream>
+#include <vector>
+
+// Minimal stand-in for system() in WebAssembly, where there is no shell.
+// Handles "mkdir -p DIR...", "cp SRC DST" and "&&" chains, which is all the
+// simulation core needs; anything else is skipped with a warning.
+static int pw_mkdir_p( const string &path )
+{
+	string cur;
+	stringstream ss( path );
+	string part;
+	if( !path.empty() && path[0] == '/' )
+		cur = "/";
+	while( getline(ss, part, '/') )
+	{
+		if( part.empty() ) continue;
+		cur += part;
+		if( mkdir(cur.c_str(), 0755) != 0 && errno != EEXIST )
+			return 1;
+		cur += "/";
+	}
+	return 0;
+}
+
+static int pw_cp( const string &src, string dst )
+{
+	struct stat st;
+	if( stat(dst.c_str(), &st) == 0 && S_ISDIR(st.st_mode) )
+	{
+		size_t slash = src.rfind( '/' );
+		dst += "/" + (slash == string::npos ? src : src.substr(slash + 1));
+	}
+	ifstream in( src, ios::binary );
+	if( !in ) { fprintf( stderr, "pw_system: cp: cannot open %s\n", src.c_str() ); return 1; }
+	ofstream out( dst, ios::binary );
+	if( !out ) { fprintf( stderr, "pw_system: cp: cannot create %s\n", dst.c_str() ); return 1; }
+	out << in.rdbuf();
+	return 0;
+}
+
+int pw_system( const char *cmd )
+{
+	string all = cmd;
+	size_t start = 0;
+	while( start <= all.size() )
+	{
+		size_t amp = all.find( "&&", start );
+		string one = all.substr( start, amp == string::npos ? string::npos : amp - start );
+		start = amp == string::npos ? all.size() + 1 : amp + 2;
+
+		vector<string> argv;
+		stringstream ss( one );
+		string tok;
+		while( ss >> tok ) argv.push_back( tok );
+		if( argv.empty() ) continue;
+
+		int rc = 0;
+		if( argv[0] == "mkdir" )
+		{
+			for( size_t k = 1; k < argv.size(); k++ )
+				if( argv[k] != "-p" && pw_mkdir_p(argv[k]) != 0 )
+					rc = 1;
+		}
+		else if( argv[0] == "cp" && argv.size() == 3 )
+			rc = pw_cp( argv[1], argv[2] );
+		else
+			fprintf( stderr, "pw_system: skipping unsupported command: %s\n", one.c_str() );
+
+		if( rc != 0 )
+			return rc;
+	}
+	return 0;
+}
+#endif

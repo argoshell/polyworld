@@ -132,7 +132,14 @@ std::vector<std::string> split( const std::string& str, const std::string& delim
 #endif
 
 #define SYS(STMT) {int rc = STMT; if(rc == -1) perror(#STMT);}
-#define SYSTEM(cmd) {int rc = system(cmd); if(rc != 0) {fprintf(stderr, "Failed executing command '%s'\n", cmd); exit(1);}}
+#ifdef __EMSCRIPTEN__
+// No shell in WebAssembly: a small built-in handles the commands Polyworld uses.
+int pw_system( const char *cmd );
+#define PW_SYSTEM pw_system
+#else
+#define PW_SYSTEM system
+#endif
+#define SYSTEM(cmd) {int rc = PW_SYSTEM(cmd); if(rc != 0) {fprintf(stderr, "Failed executing command '%s'\n", cmd); exit(1);}}
 
 #define PANIC() { fprintf(stderr, "PANIC! [%s:%d]\n", __FILE__, __LINE__); abort(); }
 #define ERR(MSG...) {fprintf(stderr, MSG); fprintf(stderr, "\n"); exit(1);}

@@ -23,6 +23,11 @@ class Retina : public Sensor
 
 	const unsigned char *getBuffer();
 
+	// For renderers that compute vision directly instead of reading back GL
+	// pixels: the RGBA pixel row (width * 4 bytes) the neurons read from.
+	unsigned char *getWritableBuffer() { return buf; }
+	int getWidth() const { return width; }
+
  private:
 	int width;
 	unsigned char *buf;

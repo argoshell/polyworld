@@ -15,3 +15,6 @@ Polyworld.app
 *.eps
 .gdb_history
 
+wasm/.deps/
+wasm/out/
+wasm-*.log

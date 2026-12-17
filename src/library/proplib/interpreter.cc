@@ -7,6 +7,7 @@
 #include <sstream>
 
 #include "dom.h"
+#include "pyexpr.h"
 #include "parser.h"
 #include "utils/misc.h"
 #include "utils/Resources.h"
@@ -136,6 +137,7 @@ string Interpreter::ExpressionEvaluator::evaluate( Property *prop )
 // --- CLASS InterpreterProcess
 // ----------------------------------------------------------------------
 // ----------------------------------------------------------------------
+#ifndef __EMSCRIPTEN__
 class InterpreterProcess {
     int const PIPE_READ = 0;
     int const PIPE_WRITE = 1;
@@ -213,12 +215,32 @@ public:
     }
 };
 
+#endif // __EMSCRIPTEN__
+
 // ----------------------------------------------------------------------
 // ----------------------------------------------------------------------
 // --- CLASS Interpreter
 // ----------------------------------------------------------------------
 // ----------------------------------------------------------------------
 
+#ifdef __EMSCRIPTEN__
+// No subprocesses in WebAssembly: evaluate with the built-in Python-subset
+// evaluator instead of an external python process.
+InterpreterProcess *Interpreter::process = nullptr;
+
+void Interpreter::init() {}
+void Interpreter::dispose() {}
+
+bool Interpreter::eval( const std::string &expr,
+						char *result, size_t result_size )
+{
+	string out;
+	bool ok = PyExprEval( expr, out );
+	REQUIRE( out.size() < result_size );
+	strcpy( result, out.c_str() );
+	return ok;
+}
+#else
 InterpreterProcess *Interpreter::process = nullptr;
 
 void Interpreter::init()
@@ -239,3 +261,4 @@ bool Interpreter::eval( const std::string &expr,
 {
     return process->eval(expr, result, result_size);
 }
+#endif // __EMSCRIPTEN__

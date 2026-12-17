@@ -1,7 +1,9 @@
 #include "cppprops.h"
 
 #include <assert.h>
+#ifndef __EMSCRIPTEN__
 #include <dlfcn.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -22,6 +24,20 @@ using namespace std;
 #define GENLIB GENDIR "/" CPPPROPS_TARGET
 
 #define l(content) out << content << endl
+
+#ifdef __EMSCRIPTEN__
+// WebAssembly cannot compile and dlopen() code at runtime. Instead the build
+// compiles the generated source for a worldfile directly into the module
+// (see wasm/Makefile), along with a copy of that source text so we can check
+// at startup that it matches the worldfile being run.
+extern "C"
+{
+	void __clink__CppProperties_Init( proplib::CppProperties::UpdateContext * ) __attribute__((weak));
+	void __clink__CppProperties_Update( proplib::CppProperties::UpdateContext * ) __attribute__((weak));
+	void __clink__CppProperties_GetMetadata( proplib::CppProperties::PropertyMetadata **, int * ) __attribute__((weak));
+	extern const char __pw_cppprops_source[] __attribute__((weak));
+}
+#endif
 
 // ----------------------------------------------------------------------
 // ----------------------------------------------------------------------
@@ -66,6 +82,26 @@ void CppProperties::init( Document *doc, UpdateContext *context )
 	_context = context;
 
 	generateLibrarySource();
+#ifdef __EMSCRIPTEN__
+	{
+		ifstream in( GENSRC );
+		stringstream generated;
+		generated << in.rdbuf();
+
+		if( !__clink__CppProperties_Init || !__pw_cppprops_source
+			|| generated.str() != __pw_cppprops_source )
+		{
+			ERR( "The C++ generated for this worldfile is not compiled into this build.\n"
+				 "Copy %s to wasm/out/cppprops/generated.cc and rebuild (see wasm/README.md).",
+				 GENSRC );
+		}
+	}
+
+	typedef void (*LibraryInit)( UpdateContext *context );
+	LibraryInit init = __clink__CppProperties_Init;
+	_update = __clink__CppProperties_Update;
+	_getMetadata = __clink__CppProperties_GetMetadata;
+#else
 
     SYSTEM("cp " PWHOME "/etc/bld/cppprops.mak " GENDIR "/Makefile && export conf=" PWHOME "/Makefile.conf && make -C " GENDIR);
 
@@ -81,6 +117,8 @@ void CppProperties::init( Document *doc, UpdateContext *context )
 
 	_getMetadata = (LibraryGetMetadata)dlsym( libHandle, "__clink__CppProperties_GetMetadata" );
 	ERRIF( dlerror() != NULL, "%s", dlerror() );
+
+#endif
 
 	init( context );
 }

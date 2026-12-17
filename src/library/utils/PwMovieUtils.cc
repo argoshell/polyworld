@@ -1205,7 +1205,7 @@ char* sgets( char* string, size_t size, FILE* file )
 
 double hirestime( void )
 {
-#ifdef __linux__
+#if defined(__linux__) || defined(__EMSCRIPTEN__)
 
 	struct timeval tv;
 	gettimeofday( &tv, NULL );
